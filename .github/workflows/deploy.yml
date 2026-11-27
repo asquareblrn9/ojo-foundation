@@ -48,20 +48,4 @@ jobs:
             **/.git*/**
             .env
             .env.*
-            storage/**
-            public/**
-
-      - name: Upload public_html (assets + front controller)
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          local-dir: ./dist/stage/public_html/
-          server-dir: ${{ env.FTP_PUBLIC_DIR }}
-          state-name: .ftp-deploy-sync-state.json
-          exclude: |
-            storage
-            storage/**
-            link-storage.php
+        
