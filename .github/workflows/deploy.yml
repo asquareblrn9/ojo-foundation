@@ -49,7 +49,6 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          local-dir: ./dist/stage/app/
           server-dir: ${{ env.FTP_APP_DIR }}
           state-name: .ftp-deploy-sync-state.json
           # Never touch server-side .env or runtime data (uploads, logs, sessions)
