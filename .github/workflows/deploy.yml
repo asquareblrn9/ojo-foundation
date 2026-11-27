@@ -1,4 +1,4 @@
-name: Deploy to Namecheap (FTP)
+name: Deploy Laravel to Namecheap
 
 on:
   push:
@@ -8,8 +8,6 @@ on:
 concurrency:
   group: deploy-production
   cancel-in-progress: false
-
-
 
 jobs:
   deploy:
@@ -33,19 +31,32 @@ jobs:
       - name: Build deploy package
         run: STAGE_ONLY=1 bash scripts/build-deploy.sh
 
-      - name: Upload app (code + vendor)
+      - name: Upload Laravel application
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          server-dir: ${{ env.FTP_APP_DIR }}
-          state-name: .ftp-deploy-sync-state.json
-          # Never touch server-side .env or runtime data (uploads, logs, sessions)
+          server-dir: /mainwebsite/
+          local-dir: ./deploy/app/
+          state-name: .ftp-app-state.json
           exclude: |
-            **/.git*
-            **/.git*/**
-            .env
-            .env.*
-        
+            **/.env
+            **/.env.*
+            **/storage/logs/**
+            **/storage/framework/sessions/**
+            **/storage/framework/cache/**
+
+      - name: Upload Laravel public files
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          server-dir: /public_html/
+          local-dir: ./deploy/public/
+          state-name: .ftp-public-state.json
+          exclude: |
+            **/.env
