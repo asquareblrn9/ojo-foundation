@@ -9,16 +9,7 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
-env:
-  # ---- Fill these in -------------------------------------------------------
-  # Paths are as seen by your FTP account (they must end with "/").
-  # Laravel app folder (sits NEXT TO public_html, not inside it):
-  FTP_APP_DIR: /ojo/
-  # Web root of the domain:
-  FTP_PUBLIC_DIR: /public_html/
-  # Path from the web root to the app folder (used by public_html/index.php):
-  APP_DIR_NAME: ojo
-  # --------------------------------------------------------------------------
+
 
 jobs:
   deploy:
