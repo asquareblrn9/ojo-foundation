@@ -1,0 +1,77 @@
+name: Deploy to Namecheap (FTP)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  # ---- Fill these in -------------------------------------------------------
+  # Paths are as seen by your FTP account (they must end with "/").
+  # Laravel app folder (sits NEXT TO public_html, not inside it):
+  FTP_APP_DIR: /ojo/
+  # Web root of the domain:
+  FTP_PUBLIC_DIR: /public_html/
+  # Path from the web root to the app folder (used by public_html/index.php):
+  APP_DIR_NAME: ojo
+  # --------------------------------------------------------------------------
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, zip, pdo_mysql, fileinfo
+          tools: composer:v2
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Build deploy package
+        run: STAGE_ONLY=1 bash scripts/build-deploy.sh
+
+      - name: Upload app (code + vendor)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/stage/app/
+          server-dir: ${{ env.FTP_APP_DIR }}
+          state-name: .ftp-deploy-sync-state.json
+          # Never touch server-side .env or runtime data (uploads, logs, sessions)
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .env
+            .env.*
+            storage/**
+            public/**
+
+      - name: Upload public_html (assets + front controller)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/stage/public_html/
+          server-dir: ${{ env.FTP_PUBLIC_DIR }}
+          state-name: .ftp-deploy-sync-state.json
+          exclude: |
+            storage
+            storage/**
+            link-storage.php
