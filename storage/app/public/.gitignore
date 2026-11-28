@@ -1,2 +1,4 @@
-*
-!.gitignore
+# Uploaded media is committed so the FTP deploy ships it.
+!*
+!*/
+.DS_Store
