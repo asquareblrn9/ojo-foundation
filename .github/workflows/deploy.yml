@@ -1,18 +1,25 @@
-name: Deploy
+
+name: Deploy Laravel to Namecheap
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Deploy entire Laravel application to cPanel public_html
+      - name: Deploy Laravel application to cPanel public_html
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -22,13 +29,17 @@ jobs:
           timeout: 120000
           log-level: standard
           server-dir: ./
-          local-dir: ./dist/stage/
+          local-dir: ./
           exclude: |
             **/.env
             **/.env.*
             **/.git/**
             **/.github/**
+            **/node_modules/**
+            **/tests/**
             **/storage/logs/**
             **/storage/framework/sessions/**
             **/storage/framework/cache/**
             **/storage/framework/views/**
+            **/vendor/**
+            **/.DS_Store
