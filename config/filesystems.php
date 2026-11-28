@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Off: Laravel would claim /storage/{path} for private signed files,
+            // which hides public media (see PublicStorageController).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
