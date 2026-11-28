@@ -37,9 +37,5 @@ jobs:
             **/.github/**
             **/node_modules/**
             **/tests/**
-            **/storage/logs/**
-            **/storage/framework/sessions/**
-            **/storage/framework/cache/**
-            **/storage/framework/views/**
             **/vendor/**
             **/.DS_Store
