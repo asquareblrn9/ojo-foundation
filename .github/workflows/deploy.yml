@@ -40,12 +40,36 @@ jobs:
         run: STAGE_ONLY=1 APP_PATH="$APP_PATH" bash scripts/build-deploy.sh
 
       - name: Upload Laravel application
+        id: upload_app
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
+          timeout: 120000
+          log-level: standard
+          server-dir: ${{ env.APP_DIR }}
+          local-dir: ./dist/stage/app/
+          state-name: .ftp-app-state.json
+          exclude: |
+            **/.env
+            **/.env.*
+            **/storage/logs/**
+            **/storage/framework/sessions/**
+            **/storage/framework/cache/**
+
+      - name: Upload Laravel application (retry)
+        if: steps.upload_app.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          timeout: 120000
+          log-level: standard
           server-dir: ${{ env.APP_DIR }}
           local-dir: ./dist/stage/app/
           state-name: .ftp-app-state.json
@@ -57,12 +81,35 @@ jobs:
             **/storage/framework/cache/**
 
       - name: Upload Laravel public files
+        id: upload_public
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
+          timeout: 120000
+          log-level: standard
+          server-dir: ${{ env.PUBLIC_DIR }}
+          local-dir: ./dist/stage/public_html/
+          state-name: .ftp-public-state.json
+          exclude: |
+            **/.env
+            storage
+            storage/**
+            link-storage.php
+
+      - name: Upload Laravel public files (retry)
+        if: steps.upload_public.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          timeout: 120000
+          log-level: standard
           server-dir: ${{ env.PUBLIC_DIR }}
           local-dir: ./dist/stage/public_html/
           state-name: .ftp-public-state.json
