@@ -19,6 +19,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      # Builds CSS/JS into public/build (gitignored, so it must be built here)
+      - name: Build front-end assets
+        run: |
+          npm ci
+          npm run build
+
       - name: Deploy Laravel application to cPanel public_html
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
