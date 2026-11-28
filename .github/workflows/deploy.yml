@@ -11,7 +11,7 @@ concurrency:
 
 env:
   # Where the entry point (index.php, .htaccess, build assets) goes — FTP root
-  PUBLIC_DIR: /mainwebsite/
+  PUBLIC_DIR: /mainwebsite/public_html/
   # Where the rest of the Laravel app goes
   APP_DIR: /mainwebsite/ojo/
   # Path from the entry point's folder to the app folder (used by index.php)
