@@ -49,7 +49,9 @@ jobs:
           server-dir: ${{ env.APP_DIR }}
           local-dir: ./dist/stage/app/
           state-name: .ftp-app-state.json
-@@            **/.env.*
+          exclude: |
+            **/.env
+            **/.env.*
             **/storage/logs/**
             **/storage/framework/sessions/**
             **/storage/framework/cache/**
