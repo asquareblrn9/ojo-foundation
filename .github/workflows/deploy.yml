@@ -28,8 +28,8 @@ jobs:
           protocol: ftps
           timeout: 120000
           log-level: standard
-          server-dir: ./
-          local-dir: ./
+          server-dir: ./public_html
+          local-dir: ./public_html
           exclude: |
             **/.env
             **/.env.*
