@@ -11,6 +11,7 @@ class GalleryImageFactory extends Factory
         $name = fake()->uuid();
 
         return [
+            'type' => 'image',
             'path' => "gallery/{$name}.webp",
             'variants' => ['sm' => "gallery/{$name}-sm.webp", 'md' => "gallery/{$name}-md.webp", 'lg' => "gallery/{$name}-lg.webp"],
             'caption' => fake()->sentence(4),
@@ -19,5 +20,17 @@ class GalleryImageFactory extends Factory
             'height' => 1067,
             'is_visible' => true,
         ];
+    }
+
+    public function video(): static
+    {
+        return $this->state(fn () => [
+            'type' => 'video',
+            'mime_type' => 'video/mp4',
+            'path' => 'gallery/'.fake()->uuid().'.mp4',
+            'variants' => null,
+            'width' => null,
+            'height' => null,
+        ]);
     }
 }

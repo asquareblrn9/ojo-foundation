@@ -28,7 +28,7 @@ class HomeController extends Controller
             'events' => Post::published()->with('category:id,name,slug')
                 ->whereHas('category', fn ($q) => $q->where('slug', 'events-activities'))
                 ->latest('published_at')->limit(3)->get($postColumns),
-            'galleryImages' => GalleryImage::publiclyVisible()
+            'galleryImages' => GalleryImage::publiclyVisible()->photos()
                 ->orderByDesc('is_featured')->orderBy('sort_order')->latest()->limit(8)->get(),
             'seo' => Seo::make($page?->seo_title, $page?->seo_description, $sections->get('hero')?->image),
         ]);

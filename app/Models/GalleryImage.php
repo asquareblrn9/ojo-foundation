@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'gallery_album_id', 'gallery_category_id', 'path', 'variants', 'caption', 'description',
+    'gallery_album_id', 'gallery_category_id', 'type', 'mime_type', 'path', 'variants', 'caption', 'description',
     'alt', 'width', 'height', 'is_featured', 'is_visible', 'sort_order',
 ])]
 class GalleryImage extends Model
@@ -38,6 +38,17 @@ class GalleryImage extends Model
         return $this->belongsTo(GalleryCategory::class, 'gallery_category_id');
     }
 
+    public function isVideo(): bool
+    {
+        return $this->type === 'video';
+    }
+
+    /** Photos only (album covers, home page preview). */
+    public function scopePhotos(Builder $query): void
+    {
+        $query->where('type', 'image');
+    }
+
     public function scopeVisible(Builder $query): void
     {
         $query->where('is_visible', true);
@@ -61,6 +72,10 @@ class GalleryImage extends Model
 
     public function srcset(): string
     {
+        if ($this->isVideo()) {
+            return '';
+        }
+
         return collect(['sm' => 400, 'md' => 800, 'lg' => 1600])
             ->filter(fn ($w, $size) => isset($this->variants[$size]))
             ->map(fn ($w, $size) => $this->url($size)." {$w}w")

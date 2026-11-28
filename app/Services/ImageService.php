@@ -82,6 +82,28 @@ class ImageService
         return $path;
     }
 
+    /**
+     * Store a video as uploaded (no transcoding: shared hosting has no ffmpeg).
+     * Streams the file to the disk instead of loading it into memory.
+     * Callers must validate the MIME type first.
+     *
+     * @return array{path: string, mime_type: string}
+     */
+    public function storeVideo(UploadedFile $file, string $directory): array
+    {
+        $mime = (string) $file->getMimeType() === 'application/mp4' ? 'video/mp4' : (string) $file->getMimeType();
+        $extension = ['video/mp4' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov'][$mime] ?? ($file->extension() ?: 'mp4');
+        $base = $this->basePath($directory);
+
+        Media::disk()->putFileAs(dirname($base), $file, basename($base).'.'.$extension, [
+            'visibility' => 'public',
+            'CacheControl' => 'public, max-age=31536000, immutable',
+            'ContentType' => $mime,
+        ]);
+
+        return ['path' => "{$base}.{$extension}", 'mime_type' => $mime];
+    }
+
     /** Delete an image stored by store(), including its conventional variants. */
     public function deleteWithVariants(?string $path): void
     {

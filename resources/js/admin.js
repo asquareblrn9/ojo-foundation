@@ -21,8 +21,9 @@ document.addEventListener('alpine:init', () => {
             return this.total ? Math.round(((this.done + this.current / 100) / this.total) * 100) : 0;
         },
         queue(fileList) {
-            const images = [...fileList].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
-            [...fileList].filter((f) => !images.includes(f)).forEach((f) => this.errors.push(`${f.name}: not a JPG, PNG or WebP image.`));
+            const accepted = (f) => /^image\/(jpeg|png|webp)$/.test(f.type) || /^video\/(mp4|webm|quicktime)$/.test(f.type);
+            const images = [...fileList].filter(accepted);
+            [...fileList].filter((f) => !images.includes(f)).forEach((f) => this.errors.push(`${f.name}: not a JPG, PNG or WebP image, or an MP4, WebM or MOV video.`));
             if (!images.length) return;
             if (!this.busy) {
                 this.total = 0;

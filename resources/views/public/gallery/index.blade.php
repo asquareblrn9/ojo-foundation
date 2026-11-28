@@ -18,7 +18,7 @@
                             <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent"></div>
                             <div class="absolute inset-x-0 bottom-0 p-6">
                                 <p class="text-xs font-semibold tracking-wide text-gold-300 uppercase">
-                                    {{ $album->images_count }} {{ Str::plural('photo', $album->images_count) }}@if ($album->event_date) · {{ $album->event_date->format('M Y') }}@endif
+                                    {{ $album->images_count }} {{ Str::plural('item', $album->images_count) }}@if ($album->event_date) · {{ $album->event_date->format('M Y') }}@endif
                                 </p>
                                 <h3 class="mt-1 font-serif text-2xl font-semibold text-white">{{ $album->title }}</h3>
                             </div>

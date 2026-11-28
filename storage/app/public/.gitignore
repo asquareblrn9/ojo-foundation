@@ -2,3 +2,5 @@
 !*
 !*/
 .DS_Store
+# Livewire temporary uploads
+livewire-tmp/

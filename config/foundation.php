@@ -26,6 +26,11 @@ return [
         'image_mimes' => ['jpg', 'jpeg', 'png', 'webp'],
         'image_max_kb' => 5120,
         'variant_widths' => ['sm' => 400, 'md' => 800, 'lg' => 1600],
+        // Gallery videos are stored as uploaded (no transcoding on shared hosting).
+        'video_mimes' => ['mp4', 'webm', 'mov'],
+        // application/mp4 is how some libmagic versions report MP4 files
+        'video_mime_types' => ['video/mp4', 'application/mp4', 'video/webm', 'video/quicktime'],
+        'video_max_kb' => (int) env('GALLERY_VIDEO_MAX_MB', 100) * 1024,
     ],
 
     'settings' => [

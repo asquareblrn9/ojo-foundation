@@ -14,7 +14,7 @@ class GalleryController extends Controller
         return view('public.gallery.index', [
             'albums' => GalleryAlbum::published()
                 ->whereHas('images', fn ($q) => $q->visible())
-                ->with(['coverImage', 'images' => fn ($q) => $q->visible()->limit(1)])
+                ->with(['coverImage', 'images' => fn ($q) => $q->visible()->photos()->limit(1)])
                 ->withCount(['images' => fn ($q) => $q->visible()])
                 ->orderBy('sort_order')->latest('event_date')
                 ->get(),

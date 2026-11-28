@@ -110,7 +110,7 @@ class Albums extends Component
     public function render()
     {
         return view('livewire.admin.gallery.albums', [
-            'albums' => GalleryAlbum::with(['category:id,name', 'coverImage', 'images' => fn ($q) => $q->limit(1)])
+            'albums' => GalleryAlbum::with(['category:id,name', 'coverImage', 'images' => fn ($q) => $q->photos()->limit(1)])
                 ->withCount('images')
                 ->orderByDesc('event_date')->orderByDesc('id')
                 ->get(),

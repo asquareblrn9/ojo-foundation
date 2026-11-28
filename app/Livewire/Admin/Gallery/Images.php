@@ -23,7 +23,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * Gallery photo manager: bulk upload (one file per request, driven from the
+ * Gallery photo & video manager: bulk upload (one file per request, driven from the
  * browser so large batches never time out), filtering, bulk actions,
  * drag-and-drop ordering and per-photo editing.
  */
@@ -138,9 +138,11 @@ class Images extends Component
     #[Renderless]
     public function storePhoto(ImageService $images): array
     {
+        $isVideo = $this->isVideoUpload($this->photo);
+
         $validator = Validator::make(
             ['photo' => $this->photo, 'album' => $this->uploadAlbumId, 'category' => $this->uploadCategoryId],
-            ['photo' => $this->imageRule(true), 'album' => ['nullable', 'exists:gallery_albums,id'], 'category' => ['nullable', 'exists:gallery_categories,id']],
+            ['photo' => $isVideo ? $this->videoRule(true) : $this->imageRule(true), 'album' => ['nullable', 'exists:gallery_albums,id'], 'category' => ['nullable', 'exists:gallery_categories,id']],
         );
 
         if ($validator->fails()) {
@@ -149,12 +151,16 @@ class Images extends Component
             return ['ok' => false, 'error' => $validator->errors()->first()];
         }
 
-        $stored = $images->store($this->photo, 'gallery');
+        $stored = $isVideo
+            ? ['type' => 'video', ...$images->storeVideo($this->photo, 'gallery'), 'variants' => null, 'width' => null, 'height' => null]
+            : ['type' => 'image', 'mime_type' => 'image/webp', ...$images->store($this->photo, 'gallery')];
         $name = pathinfo($this->photo->getClientOriginalName(), PATHINFO_FILENAME);
 
         GalleryImage::create([
             'gallery_album_id' => $this->uploadAlbumId,
             'gallery_category_id' => $this->uploadCategoryId,
+            'type' => $stored['type'],
+            'mime_type' => $stored['mime_type'],
             'path' => $stored['path'],
             'variants' => $stored['variants'],
             'width' => $stored['width'],
@@ -172,8 +178,8 @@ class Images extends Component
     public function uploadFinished(int $count, ActivityLogger $logger): void
     {
         if ($count > 0) {
-            $logger->log('uploaded', "Uploaded {$count} gallery photo(s)");
-            $this->toast("{$count} photo(s) uploaded.");
+            $logger->log('uploaded', "Uploaded {$count} gallery file(s)");
+            $this->toast("{$count} file(s) uploaded.");
         }
     }
 
@@ -209,7 +215,7 @@ class Images extends Component
     public function delete(int $id, ImageService $images): void
     {
         $this->destroy(GalleryImage::whereKey($id)->get(), $images);
-        $this->toast('Photo deleted.');
+        $this->toast('Deleted.');
     }
 
     /* ----------------------------- Bulk ------------------------------ */
@@ -253,7 +259,7 @@ class Images extends Component
                 return;
         }
 
-        $this->toast(count($ids).' photo(s) updated.');
+        $this->toast(count($ids).' item(s) updated.');
         $this->reset('selected', 'bulkAlbum', 'bulkCategory');
     }
 
@@ -290,16 +296,17 @@ class Images extends Component
 
     public function saveEdit(ImageService $images): void
     {
+        $image = GalleryImage::findOrFail($this->editingId);
+
         $this->validate([
             'caption' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'alt' => ['nullable', 'string', 'max:255'],
             'editAlbumId' => ['nullable', 'exists:gallery_albums,id'],
             'editCategoryId' => ['nullable', 'exists:gallery_categories,id'],
-            'replacement' => $this->imageRule(),
+            'replacement' => $image->isVideo() ? $this->videoRule() : $this->imageRule(),
         ]);
 
-        $image = GalleryImage::findOrFail($this->editingId);
         $data = [
             'caption' => $this->caption ?: null,
             'description' => $this->description ?: null,
@@ -312,8 +319,12 @@ class Images extends Component
 
         if ($this->replacement) {
             $old = [$image->path, ...array_values($image->variants ?? [])];
-            $stored = $images->store($this->replacement, 'gallery');
-            $data += ['path' => $stored['path'], 'variants' => $stored['variants'], 'width' => $stored['width'], 'height' => $stored['height']];
+            if ($image->isVideo()) {
+                $data += $images->storeVideo($this->replacement, 'gallery');
+            } else {
+                $stored = $images->store($this->replacement, 'gallery');
+                $data += ['path' => $stored['path'], 'variants' => $stored['variants'], 'width' => $stored['width'], 'height' => $stored['height']];
+            }
             $images->delete($old);
         }
 
@@ -321,7 +332,7 @@ class Images extends Component
 
         if ($image->gallery_album_id) {
             $album = GalleryAlbum::find($image->gallery_album_id);
-            if ($this->editIsCover) {
+            if ($this->editIsCover && ! $image->isVideo()) {
                 $album->update(['cover_image_id' => $image->id]);
             } elseif ($album->cover_image_id === $image->id) {
                 $album->update(['cover_image_id' => null]);
@@ -329,7 +340,7 @@ class Images extends Component
         }
 
         $this->closeEdit();
-        $this->toast('Photo updated.');
+        $this->toast($image->isVideo() ? 'Video updated.' : 'Photo updated.');
     }
 
     public function loadMore(): void
