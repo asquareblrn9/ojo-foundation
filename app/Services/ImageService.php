@@ -95,8 +95,9 @@ class ImageService
         $extension = ['video/mp4' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov'][$mime] ?? ($file->extension() ?: 'mp4');
         $base = $this->basePath($directory);
 
+        // No per-object visibility: S3 buckets with ACLs disabled reject it
+        // (public read comes from the bucket policy, as for images).
         Media::disk()->putFileAs(dirname($base), $file, basename($base).'.'.$extension, [
-            'visibility' => 'public',
             'CacheControl' => 'public, max-age=31536000, immutable',
             'ContentType' => $mime,
         ]);
