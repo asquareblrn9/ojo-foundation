@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Support\Media;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Encoders\WebpEncoder;
@@ -123,6 +124,11 @@ class ImageService
 
         if ($paths) {
             Media::disk()->delete($paths);
+
+            // Also remove local copies of files stored before the switch to S3.
+            if (Media::diskName() !== 'public') {
+                Storage::disk('public')->delete($paths);
+            }
         }
     }
 

@@ -47,7 +47,7 @@ class SettingsService
     {
         $path = $this->get($key);
 
-        return $path ? Media::disk()->url($path) : null;
+        return $path ? Media::fileUrl($path) : null;
     }
 
     /** @param array<string, mixed> $values */

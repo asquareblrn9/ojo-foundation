@@ -37,6 +37,6 @@ class TeamMember extends Model
 
     public function photoUrl(): ?string
     {
-        return $this->photo ? Media::disk()->url($this->photo) : null;
+        return $this->photo ? Media::fileUrl($this->photo) : null;
     }
 }

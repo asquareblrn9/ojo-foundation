@@ -3,6 +3,8 @@
 use App\Enums\Role;
 use App\Livewire\Admin\Gallery\Images;
 use App\Models\GalleryImage;
+use App\Support\Media;
+use App\Support\ResponsiveImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -60,4 +62,33 @@ it('copies existing local media to S3 once', function () {
 
     Storage::disk('s3')->assertExists('pages/2026/11/hero.webp');
     Storage::disk('s3')->assertMissing('livewire-tmp/partial.tmp');
+});
+
+it('keeps serving images stored locally before the switch to S3', function () {
+    Storage::fake('public', ['url' => 'https://site.test/storage']);
+    Storage::fake('s3', ['url' => 'https://bucket.test']);
+    Storage::disk('public')->put('pages/2026/11/old.webp', 'old');
+    Storage::disk('s3')->put('pages/2026/11/new.webp', 'new');
+
+    expect(Media::url('pages/2026/11/old.webp'))->toBe('https://site.test/storage/pages/2026/11/old.webp')
+        ->and(Media::url('pages/2026/11/new.webp'))->toBe('https://bucket.test/pages/2026/11/new.webp')
+        ->and(ResponsiveImage::url('pages/2026/11/old.webp'))->toStartWith('https://site.test/storage/');
+});
+
+it('serves gallery photos uploaded after the switch from S3', function () {
+    Storage::fake('public', ['url' => 'https://site.test/storage']);
+    Storage::fake('s3', ['url' => 'https://bucket.test']);
+
+    Livewire::test(Images::class)
+        ->set('photo', UploadedFile::fake()->image('photo.jpg', 800, 600))
+        ->call('storePhoto');
+
+    expect(GalleryImage::sole()->url('md'))->toStartWith('https://bucket.test/gallery/');
+});
+
+it('uses the local disk directly when MEDIA_DISK is public', function () {
+    config(['foundation.media_disk' => 'public']);
+    Storage::fake('public', ['url' => 'https://site.test/storage']);
+
+    expect(Media::url('brand/logo.png'))->toBe('https://site.test/storage/brand/logo.png');
 });

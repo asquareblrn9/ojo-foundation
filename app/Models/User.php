@@ -59,7 +59,7 @@ class User extends Authenticatable
 
     public function avatarUrl(): ?string
     {
-        return $this->avatar ? Media::disk()->url($this->avatar) : null;
+        return $this->avatar ? Media::fileUrl($this->avatar) : null;
     }
 
     public function initials(): string

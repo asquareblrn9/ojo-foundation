@@ -72,7 +72,7 @@ class Post extends Model
 
     public function featuredImageUrl(): ?string
     {
-        return $this->featured_image ? Media::disk()->url($this->featured_image) : null;
+        return $this->featured_image ? Media::fileUrl($this->featured_image) : null;
     }
 
     public function summary(int $limit = 160): string

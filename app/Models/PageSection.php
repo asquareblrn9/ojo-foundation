@@ -53,7 +53,7 @@ class PageSection extends Model
 
     public function imageUrl(): ?string
     {
-        return $this->image ? Media::disk()->url($this->image) : null;
+        return $this->image ? Media::fileUrl($this->image) : null;
     }
 
     public function activityName(): string

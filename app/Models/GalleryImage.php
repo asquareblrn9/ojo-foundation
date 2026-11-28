@@ -67,7 +67,7 @@ class GalleryImage extends Model
     {
         $path = $this->variants[$size] ?? $this->path;
 
-        return Media::disk()->url($path);
+        return Media::fileUrl($path);
     }
 
     public function srcset(): string

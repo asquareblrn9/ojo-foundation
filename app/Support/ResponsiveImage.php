@@ -14,7 +14,7 @@ class ResponsiveImage
             return null;
         }
 
-        return str_starts_with($path, 'http') ? $path : Media::disk()->url($path);
+        return str_starts_with($path, 'http') ? $path : Media::fileUrl($path);
     }
 
     public static function srcset(?string $path): ?string
@@ -26,7 +26,7 @@ class ResponsiveImage
         $base = substr($path, 0, -5);
 
         return collect(config('foundation.uploads.variant_widths'))
-            ->map(fn (int $width, string $size) => Media::disk()->url("{$base}-{$size}.webp")." {$width}w")
+            ->map(fn (int $width, string $size) => Media::fileUrl("{$base}-{$size}.webp")." {$width}w")
             ->implode(', ');
     }
 
@@ -37,6 +37,6 @@ class ResponsiveImage
             return self::url($path);
         }
 
-        return Media::disk()->url(substr($path, 0, -5)."-{$size}.webp");
+        return Media::fileUrl(substr($path, 0, -5)."-{$size}.webp");
     }
 }
