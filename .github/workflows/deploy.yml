@@ -9,6 +9,14 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
+env:
+  # Where the entry point (index.php, .htaccess, build assets) goes — FTP root
+  PUBLIC_DIR: /
+  # Where the rest of the Laravel app goes
+  APP_DIR: /mainwebsite/
+  # Path from the entry point's folder to the app folder (used by index.php)
+  APP_PATH: mainwebsite
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -29,7 +37,7 @@ jobs:
           cache: npm
 
       - name: Build deploy package
-        run: STAGE_ONLY=1 bash scripts/build-deploy.sh
+        run: STAGE_ONLY=1 APP_PATH="$APP_PATH" bash scripts/build-deploy.sh
 
       - name: Upload Laravel application
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -38,12 +46,10 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          server-dir: /mainwebsite/
-          local-dir: ./deploy/app/
+          server-dir: ${{ env.APP_DIR }}
+          local-dir: ./dist/stage/app/
           state-name: .ftp-app-state.json
-          exclude: |
-            **/.env
-            **/.env.*
+@@            **/.env.*
             **/storage/logs/**
             **/storage/framework/sessions/**
             **/storage/framework/cache/**
@@ -55,8 +61,11 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          server-dir: /public_html/
-          local-dir: ./deploy/public/
+          server-dir: ${{ env.PUBLIC_DIR }}
+          local-dir: ./dist/stage/public_html/
           state-name: .ftp-public-state.json
           exclude: |
             **/.env
+            storage
+            storage/**
+            link-storage.php

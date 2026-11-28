@@ -13,8 +13,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
 STAGE="$DIST/stage"
-# Path of the app folder relative to public_html on the server
-APP_DIR_NAME="${APP_DIR_NAME:-ojo}"
+# Path of the app folder relative to the web root (where index.php lives), e.g.
+#   "../ojo"        app next to public_html (outside the web root)
+#   "mainwebsite"   app in a subfolder of the web root (protected by .htaccess)
+APP_PATH="${APP_PATH:-../ojo}"
 
 rm -rf "$DIST"
 mkdir -p "$STAGE/app" "$STAGE/public_html"
@@ -50,7 +52,7 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
-\$base = __DIR__.'/../${APP_DIR_NAME}';
+\$base = __DIR__.'/${APP_PATH}';
 
 if (file_exists(\$maintenance = \$base.'/storage/framework/maintenance.php')) {
     require \$maintenance;
@@ -65,6 +67,17 @@ require \$base.'/vendor/autoload.php';
 \$app->handleRequest(Request::capture());
 PHP
 
+# Block all web access to the app folder (matters when it sits inside the web root)
+cat > "$STAGE/app/.htaccess" <<'HTACCESS'
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+</IfModule>
+HTACCESS
+
 # Force HTTPS + standard Laravel rewrites
 cat > "$STAGE/public_html/.htaccess" <<'HTACCESS'
 <IfModule mod_rewrite.c>
@@ -77,6 +90,9 @@ cat > "$STAGE/public_html/.htaccess" <<'HTACCESS'
     # Redirect to HTTPS
     RewriteCond %{HTTPS} !=on
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Block dotfiles (.env, .git, FTP deploy state files) except .well-known
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
@@ -97,7 +113,7 @@ HTACCESS
 # One-time helper: creates public_html/storage symlink (no SSH needed). Delete after use.
 cat > "$STAGE/public_html/link-storage.php" <<PHP
 <?php
-\$target = realpath(__DIR__.'/../${APP_DIR_NAME}/storage/app/public');
+\$target = realpath(__DIR__.'/${APP_PATH}/storage/app/public');
 \$link = __DIR__.'/storage';
 if (is_link(\$link) || file_exists(\$link)) { exit('storage already exists'); }
 echo symlink(\$target, \$link) ? "Linked storage -> \$target. DELETE THIS FILE NOW." : 'symlink() failed';
