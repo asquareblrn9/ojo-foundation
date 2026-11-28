@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\PublicStorageController;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -22,12 +21,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('admin')
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));
-
-            // Public media without the storage:link symlink (FTP/shared hosting).
-            // Outside the web group: no session or cookies per image request.
-            Route::get('/storage/{path}', PublicStorageController::class)
-                ->where('path', '.*')
-                ->name('storage.public');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
