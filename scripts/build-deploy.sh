@@ -133,8 +133,8 @@ if [[ "${1:-}" == "--with-db" ]]; then
   set -a; source "$ROOT/.env"; set +a
   MYSQL_PWD="$DB_PASSWORD" mysqldump -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" \
     --no-tablespaces --single-transaction --set-gtid-purged=OFF "$DB_DATABASE" > "$DIST/database.sql"
-  # Strip statements shared hosting rejects (need SUPER privilege)
-  sed -i.bak -E '/SQL_LOG_BIN/d; /GTID_PURGED/d' "$DIST/database.sql" && rm -f "$DIST/database.sql.bak"
+  # Make it importable via cPanel phpMyAdmin (privileges, FK ordering)
+  python3 "$ROOT/scripts/clean-sql-dump.py" "$DIST/database.sql" "$DIST/database.sql"
 fi
 
 rm -rf "$STAGE"

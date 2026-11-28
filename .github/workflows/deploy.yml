@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      mark_synced:
+        description: "Files are already on the server: record them as deployed without uploading anything"
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-production
@@ -50,6 +55,7 @@ jobs:
           protocol: ftps
           timeout: 120000
           log-level: standard
+          dry-run: ${{ inputs.mark_synced == true }}
           server-dir: ${{ env.APP_DIR }}
           local-dir: ./dist/stage/app/
           state-name: .ftp-app-state.json
@@ -70,6 +76,7 @@ jobs:
           protocol: ftps
           timeout: 120000
           log-level: standard
+          dry-run: ${{ inputs.mark_synced == true }}
           server-dir: ${{ env.APP_DIR }}
           local-dir: ./dist/stage/app/
           state-name: .ftp-app-state.json
@@ -91,6 +98,7 @@ jobs:
           protocol: ftps
           timeout: 120000
           log-level: standard
+          dry-run: ${{ inputs.mark_synced == true }}
           server-dir: ${{ env.PUBLIC_DIR }}
           local-dir: ./dist/stage/public_html/
           state-name: .ftp-public-state.json
@@ -110,6 +118,7 @@ jobs:
           protocol: ftps
           timeout: 120000
           log-level: standard
+          dry-run: ${{ inputs.mark_synced == true }}
           server-dir: ${{ env.PUBLIC_DIR }}
           local-dir: ./dist/stage/public_html/
           state-name: .ftp-public-state.json
@@ -118,3 +127,23 @@ jobs:
             storage
             storage/**
             link-storage.php
+
+      # FTP-Deploy-Action only uploads files that changed since the last
+      # successful deploy, tracked by a state file on the server. In
+      # "mark_synced" mode nothing is uploaded; instead the state files are
+      # saved to the server so the next deploy skips files already there.
+      - name: Save sync state without uploading (mark_synced)
+        if: inputs.mark_synced == true
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          upload() {
+            curl --fail --silent --show-error --ssl-reqd --ftp-create-dirs \
+              --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              -T "$1" "ftp://$FTP_SERVER$2"
+          }
+          upload ./dist/stage/app/.ftp-app-state.json "$APP_DIR"
+          upload ./dist/stage/public_html/.ftp-public-state.json "$PUBLIC_DIR"
+          echo "Sync state saved. Future deploys will only upload changed files."
