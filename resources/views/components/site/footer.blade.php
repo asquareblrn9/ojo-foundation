@@ -11,6 +11,10 @@
                 <x-ui.logo variant="light" />
                 <p class="mt-2 text-sm font-medium tracking-wide text-gold-300">{{ setting('tagline') }}</p>
                 <p class="mt-5 max-w-sm text-sm leading-relaxed">{{ setting('footer_about') }}</p>
+                <p class="mt-4 flex max-w-sm items-start gap-2 text-sm leading-relaxed text-gold-200">
+                    <x-lucide-badge-check class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span>FOLA Ojo Foundation is a tax-exempt 501(C)(3) non-profit organization</span>
+                </p>
 
                 @if ($socials)
                     <div class="mt-6 flex gap-2">
